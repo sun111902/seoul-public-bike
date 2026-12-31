@@ -129,6 +129,13 @@
 
  https://huggingface.co/spaces/qkrdpdls603/seoul_public_bike
 
+배포 환경에서 기준 날짜를 임시로 고정하려면 `RINGRING_TODAY`를 설정합니다.
+
+- Hugging Face: `Settings > Variables and secrets`에서 이름을 `RINGRING_TODAY`, 값을 `2026-12-30`과 같은 `YYYY-MM-DD` 형식으로 등록
+- 로컬 Streamlit: `.streamlit/secrets.toml`에 `RINGRING_TODAY = "2026-12-30"` 추가
+
+최신 이용 기록을 반영하려면 데이터 CSV와 예측 모델도 함께 갱신해야 합니다.
+
 ---
 
 ## 기술 스택

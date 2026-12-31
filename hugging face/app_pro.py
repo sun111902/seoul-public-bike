@@ -4,6 +4,7 @@ import plotly.express as px
 import numpy as np
 import os
 from lightgbm import LGBMRegressor
+from streamlit.errors import StreamlitSecretNotFoundError
 
 st.set_page_config(layout="wide", page_title="따릉이 통합 관제 플랫폼")
 
@@ -21,6 +22,28 @@ df = load_data()
 df['log_gender_M'] = np.log1p(df['gender_M'])
 df['log_gender_F'] = np.log1p(df['gender_F'])
 
+
+def get_today_override():
+    override = os.getenv("RINGRING_TODAY")
+    if not override:
+        try:
+            override = st.secrets["RINGRING_TODAY"]
+        except (KeyError, FileNotFoundError, StreamlitSecretNotFoundError):
+            return None
+
+    try:
+        return pd.to_datetime(str(override)).normalize()
+    except (TypeError, ValueError):
+        st.warning("RINGRING_TODAY 값이 올바른 날짜 형식이 아닙니다. 예: 2026-12-30")
+        return None
+
+
+today_override = get_today_override()
+minimum_date = df['date'].min()
+maximum_date = df['date'].max()
+if today_override is not None:
+    maximum_date = max(maximum_date, today_override)
+
 # 1. 학습 로직
 features = ['hour', 'is_weekend', 'temp', 'is_holiday']
 
@@ -36,7 +59,13 @@ zone_1_2 = st.columns([1, 2])
 with zone_1_2[0]:
     with st.container(border=True):
         st.subheader("⚙️ 관제 설정")
-        selected_date = st.date_input("기준 날짜 선택", df['date'].min())
+        default_date = today_override if today_override is not None else maximum_date
+        selected_date = st.date_input(
+            "기준 날짜 선택",
+            value=default_date,
+            min_value=minimum_date,
+            max_value=maximum_date,
+        )
         selected_hour = st.slider("현재 시간", 0, 23, 12)
         target_date = pd.to_datetime(selected_date)
         is_weekend_val = 1 if target_date.dayofweek >= 5 else 0
